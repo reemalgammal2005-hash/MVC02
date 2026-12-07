@@ -15,6 +15,7 @@ namespace MVC02
             builder.Services.AddControllersWithViews();
             builder.Services.AddDbContext<GymDBContext>(Options => { Options.UseSqlServer(builder.Configuration.GetConnectionString("GymConnection")); });
             builder.Services.AddScoped<IPlaneRepo, PlanRepo>();
+            builder.Services.AddScoped<IMemberShipRepo, MemberShipRepocs>();
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
