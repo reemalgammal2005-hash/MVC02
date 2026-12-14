@@ -5,6 +5,7 @@ using MVC02.Entity;
 using MVC02.Entity.ViewModel.Plan;
 using MVC02.Repo.classes;
 using MVC02.Repo.Interface;
+using MVC02.Service.Interface;
 using MVC02.Views.Plans;
 
 namespace MVC02.Controllers
@@ -12,14 +13,13 @@ namespace MVC02.Controllers
 
     public class PlansController : Controller 
     {
-        private readonly IMemberShipRepo memberShipRepo;
-        private readonly IPlaneRepo planRepo;
-        public PlansController(IPlaneRepo planRepo , IMemberShipRepo MemberShipRepo)
-        {
-            this.planRepo = planRepo;
-            this.memberShipRepo= MemberShipRepo;
-        }
+       
+        private readonly IPlanService planService;
 
+        public PlansController(IPlanService  planService )
+        {
+            this.planService = planService;
+        }
         public async Task<IActionResult> Index()
         {
             var plans = await planRepo.GetAllAsync();
@@ -32,11 +32,17 @@ namespace MVC02.Controllers
                 Price = P.Price,
                 IsActive = P.IsActive
             });
+
+            //ViewBag.Data = "Hello From ViewBag";
+            //ViewData["Data"] = "Heelo From ViewData";
+            TempData["Data"] = "Hello From TempDat";
+
+
             return View(planVM); // View(model)
         }
 
         #region Edit Actions
-
+        [HttpGet]
         public async Task<IActionResult> Edit(int id, CancellationToken ct = default)
         {
             var plan = await planRepo.GetByIdAsync(id, ct);
@@ -44,6 +50,8 @@ namespace MVC02.Controllers
             if (plan is null || !plan.IsActive)
             {
                 // Error Message -> Future
+                TempData["ErrorMassage"] = "Thes Plan Cannote Update";
+
                 return RedirectToAction(nameof(Index));
             }
 
@@ -53,33 +61,31 @@ namespace MVC02.Controllers
             if (HasMemberShipRepo)
             {
                 // Error Message
+                TempData["ErrorMassage"] = "Thes Plan Cannote Update";
                 return RedirectToAction(nameof(Index));
             }
-            EditPlanViewModel PlanVm = new EditPlanViewModel()
-            {
-                Name = plan.Name,
-                Price = plan.Price,
-                Description = plan.Description,
-                DurationDays = plan.DurationDays
-            };
-
-            return View(PlanVm);
+            
+            return View(plan);
         }
 
         #endregion
         [HttpPost]
-        public async Task<IActionResult> Edit(int id , EditPlanViewModel plan , CancellationToken ct)
+        public async Task<IActionResult> Edit(int Id , EditPlanViewModel plan , CancellationToken ct)
         {
-            var planDB = await planRepo.GetByIdAsync(id);
+            var planDB = await planRepo.GetByIdAsync(Id);
             if (planDB is null || !planDB.IsActive)
             {
+                TempData["ErrorMassage"] = "Thes Plan Cannote Update";
+
                 return RedirectToAction(nameof(Index));
             }
 
             var HasMemberships = await memberShipRepo
-                .AnyAsync(M => M.PlanId == id && M.EndDate > DateTime.Now, ct);
+                .AnyAsync(M => M.PlanId == Id && M.EndDate > DateTime.Now, ct);
             if (HasMemberships)
             {
+                TempData["ErrorMassage"] = "Thes Plan Cannote Update";
+
                 return RedirectToAction(nameof(Index));
             }
 
@@ -89,10 +95,14 @@ namespace MVC02.Controllers
             planDB.UpdatedAt = DateTime.Now;
 
             var result = await planRepo.UpdateAsync(ct);
-            if(result > 0)
+            if (result > 0)
             {
-                ModelState.AddModelError(string.Empty, "Filed to update , try again later");
+                TempData["SuccessMassage"] = "Thes Plan Can Update";
+                return RedirectToAction(nameof(Index));
+
             }
+            ModelState.AddModelError(string.Empty, "Filed to update , try again later");
+            return View(plan);
         }
     }
 }

@@ -12,6 +12,6 @@ namespace MVC02.Entity.ViewModel.Plan
         public decimal Price { get; set; }
         [Range (1,365)]
         public int DurationDays { get; set; }
-
+        public bool IsActive { get; internal set; }
     }
 }
